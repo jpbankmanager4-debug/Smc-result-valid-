@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICT/SMC Trading Scoring Tool - Probability-Based Trade Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a1f2e 0%, #0f1219 100%);
+            border-radius: 20px;
+            border: 1px solid #2a2f3e;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #8a8f9e;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #121624;
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid #2a2f3e;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2a2f3e;
+            padding-bottom: 12px;
+            font-size: 1.4em;
+        }
+
+        .criteria-section {
+            margin-bottom: 25px;
+        }
+
+        .criteria-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            margin: 8px 0;
+            background: #0a0e1a;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid #2a2f3e;
+        }
+
+        .criteria-item:hover {
+            background: #1a1f2e;
+            transform: translateX(5px);
+        }
+
+        .criteria-item.active-high {
+            border-left-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .criteria-item.active-medium {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .criteria-item.active-low {
+            border-left-color: #ff4444;
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .criteria-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: #ffd700;
+        }
+
+        .criteria-text {
+            flex: 1;
+            margin-left: 15px;
+            font-size: 14px;
+        }
+
+        .criteria-tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .tag-high {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .tag-medium {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+        }
+
+        .tag-low {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .score-display {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #1a1f2e 0%, #0f1219 100%);
+            border-radius: 20px;
+            margin-top: 20px;
+        }
+
+        .probability-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .prob-high {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+
+        .prob-medium {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border: 1px solid #ffd700;
+        }
+
+        .prob-low {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+
+        .score-number {
+            font-size: 72px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .score-high {
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .score-medium {
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .score-low {
+            color: #ff4444;
+            text-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+        }
+
+        .recommendation {
+            font-size: 18px;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .session-warning {
+            background: rgba(255, 68, 68, 0.1);
+            border-left: 3px solid #ff4444;
+            padding: 12px;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric {
+            background: #0a0e1a;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .metric-label {
+            color: #8a8f9e;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #0a0e1a;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 20px;
+            width: 100%;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: #2a2f3e;
+            color: #ffd700;
+            margin-top: 10px;
+        }
+
+        .history-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        .history-table th, .history-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #2a2f3e;
+        }
+
+        .history-table th {
+            color: #ffd700;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 ICT/SMC Trading Scoring Tool</h1>
+            <p>Probability-Based Trade Evaluation | High · Medium · Low Probability Setups</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>📋 HIGH PROBABILITY Criteria</h2>
+                <div class="criteria-section" id="highCriteria">
+                    <div class="criteria-item" data-category="high" data-idx="0">
+                        <input type="checkbox" class="criteria-checkbox" id="high1">
+                        <span class="criteria-text">Reacting from HTF POI or key level</span>
+                        <span class="criteria-tag tag-high">+15</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="1">
+                        <input type="checkbox" class="criteria-checkbox" id="high2">
+                        <span class="criteria-text">Structure aligned with HTF (BOS/MSS)</span>
+                        <span class="criteria-tag tag-high">+15</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="2">
+                        <input type="checkbox" class="criteria-checkbox" id="high3">
+                        <span class="criteria-text">Inducement breaks above the structure that caused the break (strongest)</span>
+                        <span class="criteria-tag tag-high">+20</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="3">
+                        <input type="checkbox" class="criteria-checkbox" id="high4">
+                        <span class="criteria-text">Unmitigated POI (OB/Breaker block)</span>
+                        <span class="criteria-tag tag-high">+15</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="4">
+                        <input type="checkbox" class="criteria-checkbox" id="high5">
+                        <span class="criteria-text">Trending liquidity as profit target</span>
+                        <span class="criteria-tag tag-high">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="5">
+                        <input type="checkbox" class="criteria-checkbox" id="high6">
+                        <span class="criteria-text">Price impulsively comes to entry zone</span>
+                        <span class="criteria-tag tag-high">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="6">
+                        <input type="checkbox" class="criteria-checkbox" id="high7">
+                        <span class="criteria-text">Not formed in Asian session</span>
+                        <span class="criteria-tag tag-high">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="7">
+                        <input type="checkbox" class="criteria-checkbox" id="high8">
+                        <span class="criteria-text">Trade mitigation during London/Asian overlap</span>
+                        <span class="criteria-tag tag-high">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="high" data-idx="8">
+                        <input type="checkbox" class="criteria-checkbox" id="high9">
+                        <span class="criteria-text">No high impact news</span>
+                        <span class="criteria-tag tag-high">+10</span>
+                    </div>
+                </div>
+
+                <h2 style="margin-top: 25px;">🟡 MEDIUM PROBABILITY Criteria</h2>
+                <div class="criteria-section" id="mediumCriteria">
+                    <div class="criteria-item" data-category="medium" data-idx="0">
+                        <input type="checkbox" class="criteria-checkbox" id="med1">
+                        <span class="criteria-text">Reacting from HTF POI or key level</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="1">
+                        <input type="checkbox" class="criteria-checkbox" id="med2">
+                        <span class="criteria-text">Structure aligned with HTF (BOS/MSS)</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="2">
+                        <input type="checkbox" class="criteria-checkbox" id="med3">
+                        <span class="criteria-text">Inducement hits 80-90% but doesn't break above</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="3">
+                        <input type="checkbox" class="criteria-checkbox" id="med4">
+                        <span class="criteria-text">Unmitigated POI (OB/Breaker block)</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="4">
+                        <input type="checkbox" class="criteria-checkbox" id="med5">
+                        <span class="criteria-text">Price impulsively comes to entry zone</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="5">
+                        <input type="checkbox" class="criteria-checkbox" id="med6">
+                        <span class="criteria-text">Not formed in Asian session</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="6">
+                        <input type="checkbox" class="criteria-checkbox" id="med7">
+                        <span class="criteria-text">Trade mitigation during London/Asian overlap</span>
+                        <span class="criteria-tag tag-medium">+10</span>
+                    </div>
+                    <div class="criteria-item" data-category="medium" data-idx="7">
+                        <input type="checkbox" class="criteria-checkbox" id="med8">
+                        <span class="criteria-text">Has impact news</span>
+                        <span class="criteria-tag tag-medium">-15</span>
+                    </div>
+                </div>
+
+                <h2 style="margin-top: 25px;">🔴 LOW PROBABILITY (Penalties)</h2>
+                <div class="criteria-section" id="lowCriteria">
+                    <div class="criteria-item" data-category="low" data-idx="0">
+                        <input type="checkbox" class="criteria-checkbox" id="low1">
+                        <span class="criteria-text">Setup formed during Asian session</span>
+                        <span class="criteria-tag tag-low">-25</span>
+                    </div>
+                    <div class="criteria-item" data-category="low" data-idx="1">
+                        <input type="checkbox" class="criteria-checkbox" id="low2">
+                        <span class="criteria-text">Inducement below 80% not validated</span>
+                        <span class="criteria-tag tag-low">-20</span>
+                    </div>
+                    <div class="criteria-item" data-category="low" data-idx="2">
+                        <input type="checkbox" class="criteria-checkbox" id="low3">
+                        <span class="criteria-text">Reacting aggressively from opposite POI into your POI</span>
+                        <span class="criteria-tag tag-low">-25</span>
+                    </div>
+                    <div class="criteria-item" data-category="low" data-idx="3">
+                        <input type="checkbox" class="criteria-checkbox" id="low4">
+                        <span class="criteria-text">High impact news present</span>
+                        <span class="criteria-tag tag-low">-20</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Trade Score & Analysis</h2>
+                
+                <div class="score-display">
+                    <div id="probabilityBadge" class="probability-badge prob-medium">Calculating...</div>
+                    <div class="score-number" id="totalScore">0</div>
+                    <div class="recommendation" id="recommendation">Select criteria to evaluate trade</div>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">High Criteria Met</div>
+                        <div class="metric-value" id="highCount">0/9</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Medium Criteria Met</div>
+                        <div class="metric-value" id="mediumCount">0/8</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Low Criteria (Penalties)</div>
+                        <div class="metric-value" id="lowCount">0/4</div>
+                    </div>
+                </div>
+
+                <div id="sessionWarning" class="session-warning" style="display: none;">
+                    ⚠️ <strong>Asian Session Warning:</strong> Mitigation during Asian session = High probability of being stopped out in London/NY
+                </div>
+
+                <div id="mitigationAdvice" class="session-warning" style="display: none; background: rgba(0, 255, 136, 0.1); border-left-color: #00ff88;">
+                    ✅ <strong>Mitigation Check:</strong> Mitigation happens in London/NY - Trade triggers in London/NY = OKAY
+                </div>
+
+                <button class="btn" onclick="saveTrade()">💾 Save Trade Setup</button>
+                <button class="btn btn-secondary" onclick="resetAll()">🔄 Reset All Criteria</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📜 Trade History</h2>
+            <div style="overflow-x: auto;">
+                <table class="history-table">
+                    <thead>
+                        <tr><th>Date</th><th>Score</th><th>Probability</th><th>High Met</th><th>Medium Met</th><th>Low Penalties</th><th>Key Notes</th></tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="6" style="text-align: center;">No trades saved yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tradeHistory = [];
+
+        // Scoring weights
+        const weights = {
+            high: [15, 15, 20, 15, 10, 10, 10, 10, 10],
+            medium: [10, 10, 10, 10, 10, 10, 10, -15],
+            low: [-25, -20, -25, -20]
+        };
+
+        function calculateScore() {
+            let highScore = 0;
+            let highCount = 0;
+            let mediumScore = 0;
+            let mediumCount = 0;
+            let lowPenalty = 0;
+            let lowCount = 0;
+
+            // Calculate High criteria
+            for (let i = 0; i < weights.high.length; i++) {
+                const checkbox = document.getElementById(`high${i+1}`);
+                if (checkbox && checkbox.checked) {
+                    highScore += weights.high[i];
+                    highCount++;
+                }
+            }
+
+            // Calculate Medium criteria
+            for (let i = 0; i < weights.medium.length; i++) {
+                const checkbox = document.getElementById(`med${i+1}`);
+                if (checkbox && checkbox.checked) {
+                    mediumScore += weights.medium[i];
+                    mediumCount++;
+                }
+            }
+
+            // Calculate Low penalties
+            for (let i = 0; i < weights.low.length; i++) {
+                const checkbox = document.getElementById(`low${i+1}`);
+                if (checkbox && checkbox.checked) {
+                    lowPenalty += weights.low[i];
+                    lowCount++;
+                }
+            }
+
+            const totalScore = Math.max(0, Math.min(100, highScore + mediumScore + lowPenalty));
+            
+            // Update displays
+            document.getElementById('highCount').innerHTML = `${highCount}/${weights.high.length}`;
+            document.getElementById('mediumCount').innerHTML = `${mediumCount}/${weights.medium.length}`;
+            document.getElementById('lowCount').innerHTML = `${lowCount}/${weights.low.length}`;
+            document.getElementById('totalScore').innerHTML = Math.round(totalScore);
+
+            // Determine probability tier
+            let probability = '';
+            let badgeClass = '';
+            let recommendation = '';
+            
+            // Check Asian session specifically
+            const asianFormed = document.getElementById('low1')?.checked || false;
+            const tradeMitigation = document.getElementById('high8')?.checked || document.getElementById('med7')?.checked || false;
+            const asianMitigation = asianFormed && !tradeMitigation;
+            
+            if (asianMitigation) {
+                document.getElementById('sessionWarning').style.display = 'block';
+                document.getElementById('mitigationAdvice').style.display = 'none';
+            } else if (tradeMitigation) {
+                document.getElementById('sessionWarning').style.display = 'none';
+                document.getElementById('mitigationAdvice').style.display = 'block';
+            } else {
+                document.getElementById('sessionWarning').style.display = 'none';
+                document.getElementById('mitigationAdvice').style.display = 'none';
+            }
+
+            // Probability determination based on score and criteria
+            if (totalScore >= 70 && highCount >= 6 && lowCount === 0) {
+                probability = '🟢 HIGH PROBABILITY';
+                badgeClass = 'prob-high';
+                recommendation = '✅ STRONG SETUP - Execute with confidence. All high probability criteria met.';
+            } else if (totalScore >= 50 && highCount >= 3) {
+                probability = '🟡 MEDIUM PROBABILITY';
+                badgeClass = 'prob-medium';
+                recommendation = '⚖️ CAUTIOUS - Good setup but missing some high probability elements. Manage risk carefully.';
+            } else if (totalScore >= 30) {
+                probability = '🟠 LOW-MEDIUM PROBABILITY';
+                badgeClass = 'prob-medium';
+                recommendation = '⚠️ BE SELECTIVE - Consider waiting for better confluence. Reduce position size.';
+            } else {
+                probability = '🔴 LOW PROBABILITY';
+                badgeClass = 'prob-low';
+                recommendation = '❌ AVOID - Multiple red flags. Wait for better setup alignment.';
+            }
+
+            // Additional specific warnings
+            if (document.getElementById('low1')?.checked) {
+                recommendation += ' ⚠️ ASIAN SESSION SETUP - High risk of being stopped out during London/NY.';
+            }
+            if (document.getElementById('low3')?.checked) {
+                recommendation += ' ⚠️ OPPOSITE POI REACTION - Price may be trapped.';
+            }
+            if (document.getElementById('med8')?.checked || document.getElementById('low4')?.checked) {
+                recommendation += ' 📰 HIGH IMPACT NEWS - Increased volatility risk.';
+            }
+
+            document.getElementById('probabilityBadge').innerHTML = probability;
+            document.getElementById('probabilityBadge').className = `probability-badge ${badgeClass}`;
+            document.getElementById('recommendation').innerHTML = recommendation;
+            
+            return {
+                totalScore: Math.round(totalScore),
+                probability,
+                highCount,
+                mediumCount,
+                lowCount,
+                asianSession: asianFormed,
+                hasNews: document.getElementById('med8')?.checked || document.getElementById('low4')?.checked
+            };
+        }
+
+        function saveTrade() {
+            const score = calculateScore();
+            
+            // Get key notes
+            let notes = [];
+            if (score.highCount >= 6) notes.push(`${score.highCount}/9 High criteria`);
+            if (document.getElementById('high3')?.checked) notes.push("Full inducement break");
+            if (document.getElementById('low1')?.checked) notes.push("Asian session");
+            if (document.getElementById('med8')?.checked || document.getElementById('low4')?.checked) notes.push("News event");
+            
+            const trade = {
+                date: new Date().toLocaleString(),
+                score: score.totalScore,
+                probability: score.probability,
+                highMet: `${score.highCount}/9`,
+                mediumMet: `${score.mediumCount}/8`,
+                lowPenalties: `${score.lowCount}/4`,
+                notes: notes.join(', ') || 'Standard setup'
+            };
+            
+            tradeHistory.unshift(trade);
+            if (tradeHistory.length > 20) tradeHistory.pop();
+            localStorage.setItem('ictTradeHistory', JSON.stringify(tradeHistory));
+            updateHistoryDisplay();
+            
+            alert(`Trade saved! Score: ${score.totalScore} - ${score.probability}`);
+        }
+
+        function updateHistoryDisplay() {
+            const tbody = document.getElementById('historyBody');
+            if (tradeHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No trades saved yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = tradeHistory.map(trade => `
+                <tr>
+                    <td>${trade.date}</td>
+                    <td><strong>${trade.score}</strong></td>
+                    <td>${trade.probability}</td>
+                    <td>${trade.highMet}</td>
+                    <td>${trade.mediumMet}</td>
+                    <td>${trade.lowPenalties}</td>
+                    <td style="font-size: 12px;">${trade.notes}</td>
+                </tr>
+            `).join('');
+        }
+
+        function resetAll() {
+            // Reset all checkboxes
+            for (let i = 1; i <= 9; i++) {
+                const chk = document.getElementById(`high${i}`);
+                if (chk) chk.checked = false;
+            }
+            for (let i = 1; i <= 8; i++) {
+                const chk = document.getElementById(`med${i}`);
+                if (chk) chk.checked = false;
+            }
+            for (let i = 1; i <= 4; i++) {
+                const chk = document.getElementById(`low${i}`);
+                if (chk) chk.checked = false;
+            }
+            calculateScore();
+        }
+
+        // Add event listeners to all checkboxes
+        function addEventListeners() {
+            for (let i = 1; i <= 9; i++) {
+                const chk = document.getElementById(`high${i}`);
+                if (chk) chk.addEventListener('change', calculateScore);
+            }
+            for (let i = 1; i <= 8; i++) {
+                const chk = document.getElementById(`med${i}`);
+                if (chk) chk.addEventListener('change', calculateScore);
+            }
+            for (let i = 1; i <= 4; i++) {
+                const chk = document.getElementById(`low${i}`);
+                if (chk) chk.addEventListener('change', calculateScore);
+            }
+        }
+
+        // Load saved history
+        function loadHistory() {
+            const saved = localStorage.getItem('ictTradeHistory');
+            if (saved) {
+                tradeHistory = JSON.parse(saved);
+                updateHistoryDisplay();
+            }
+        }
+
+        // Initialize
+        addEventListeners();
+        loadHistory();
+        calculateScore();
+    </script>
+</body>
+</html>
